@@ -7,6 +7,14 @@
   <meta name="theme-color" content="#0e0e0e">
   <title>QBIT Dashboard</title>
   <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      var l = localStorage.getItem('lang');
+      if (l !== 'en' && l !== 'fa') l = 'en';
+      document.documentElement.lang = l;
+      document.documentElement.dir = l === 'fa' ? 'rtl' : 'ltr';
+    })();
+  </script>
 </head>
 <body>
 
@@ -14,28 +22,37 @@
     <div class="header-brand">
       <span class="brand-accent">Q</span><span class="brand-text">BIT</span>
       <span class="brand-sep"></span>
-      <span class="brand-sub">Dashboard</span>
+      <span class="brand-sub" data-i18n="brand.sub">Dashboard</span>
     </div>
-    <button class="theme-toggle" id="themeBtn" type="button" aria-label="Switch to light mode" aria-pressed="false">
-      <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <g class="theme-icon-sun">
-          <circle cx="12" cy="12" r="4"></circle>
-          <line x1="12" y1="2.5" x2="12" y2="5"></line>
-          <line x1="12" y1="19" x2="12" y2="21.5"></line>
-          <line x1="2.5" y1="12" x2="5" y2="12"></line>
-          <line x1="19" y1="12" x2="21.5" y2="12"></line>
-          <line x1="5.1" y1="5.1" x2="6.9" y2="6.9"></line>
-          <line x1="17.1" y1="17.1" x2="18.9" y2="18.9"></line>
-          <line x1="5.1" y1="18.9" x2="6.9" y2="17.1"></line>
-          <line x1="17.1" y1="6.9" x2="18.9" y2="5.1"></line>
-        </g>
-        <path class="theme-icon-moon" d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"></path>
-      </svg>
-    </button>
+    <div class="header-actions">
+      <label class="lang-select-wrap">
+        <span class="sr-only" data-i18n="lang.label">Language</span>
+        <select id="langSelect" class="lang-select" aria-label="Language">
+          <option value="en">EN</option>
+          <option value="fa">FA</option>
+        </select>
+      </label>
+      <button class="theme-toggle" id="themeBtn" type="button" aria-label="Switch to light mode" aria-pressed="false" data-i18n-aria="theme.toLight">
+        <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <g class="theme-icon-sun">
+            <circle cx="12" cy="12" r="4"></circle>
+            <line x1="12" y1="2.5" x2="12" y2="5"></line>
+            <line x1="12" y1="19" x2="12" y2="21.5"></line>
+            <line x1="2.5" y1="12" x2="5" y2="12"></line>
+            <line x1="19" y1="12" x2="21.5" y2="12"></line>
+            <line x1="5.1" y1="5.1" x2="6.9" y2="6.9"></line>
+            <line x1="17.1" y1="17.1" x2="18.9" y2="18.9"></line>
+            <line x1="5.1" y1="18.9" x2="6.9" y2="17.1"></line>
+            <line x1="17.1" y1="6.9" x2="18.9" y2="5.1"></line>
+          </g>
+          <path class="theme-icon-moon" d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"></path>
+        </svg>
+      </button>
+    </div>
   </div>
 
   <div class="card">
-    <div class="card-title">Storage</div>
+    <div class="card-title" data-i18n="storage.title">Storage</div>
     <div class="storage-info">
       <span class="storage-label"><span id="sU">--</span> / <span id="sT">--</span></span>
       <span class="storage-pct"><span id="sP">0</span>%</span>
@@ -44,40 +61,40 @@
   </div>
 
   <div class="card">
-    <div class="card-title">Upload</div>
+    <div class="card-title" data-i18n="upload.title">Upload</div>
     <div class="upload-area" id="dz" onclick="document.getElementById('fi').click()">
       <input type="file" id="fi" accept=".qgif" multiple>
       <span class="upload-icon">&#8682;</span>
-      Drop .qgif files here or tap to upload
+      <span data-i18n="upload.hint">Drop .qgif files here or tap to upload</span>
     </div>
     <div class="msg" id="msg"></div>
   </div>
 
   <div class="card">
     <div class="card-title card-title-row">
-      <span class="card-title-text">Device</span>
+      <span class="card-title-text" data-i18n="device.title">Device</span>
       <div class="card-title-fw-host" id="devFwHost">
-        <button type="button" class="card-title-pill card-title-pill--fw" id="devFirmwarePill" aria-expanded="false" aria-haspopup="true" title="Firmware">--</button>
+        <button type="button" class="card-title-pill card-title-pill--fw" id="devFirmwarePill" aria-expanded="false" aria-haspopup="true" title="Firmware" data-i18n-title="fw.title">--</button>
         <span class="fw-notify-dot" id="devFwNotifyDot" hidden aria-hidden="true"></span>
-        <div class="fw-update-popover" id="devFwPopover" role="dialog" aria-label="Firmware update" hidden>
-          <p class="fw-popover-cur">Current: <span id="devFwPopoverCur"></span></p>
-          <p class="fw-popover-title">Latest version</p>
+        <div class="fw-update-popover" id="devFwPopover" role="dialog" aria-label="Firmware update" data-i18n-aria="fw.update" hidden>
+          <p class="fw-popover-cur"><span data-i18n="fw.current">Current</span>: <span id="devFwPopoverCur"></span></p>
+          <p class="fw-popover-title" data-i18n="fw.latest">Latest version</p>
           <p class="fw-popover-version" id="devFwPopoverLatest"></p>
-          <a class="btn btn-save fw-popover-flash" href="https://seanchangx.github.io/QBIT/" target="_blank" rel="noopener noreferrer">Open QBIT Flasher</a>
+          <a class="btn btn-save fw-popover-flash" href="https://seanchangx.github.io/QBIT/" target="_blank" rel="noopener noreferrer" data-i18n="fw.openFlasher">Open QBIT Flasher</a>
         </div>
       </div>
     </div>
     <div class="setting">
-      <label class="setting-label">ID</label>
+      <label class="setting-label" data-i18n="device.id">ID</label>
       <span class="setting-val-wide" id="devId">--</span>
-      <span class="pill pill-hint" title="Use this ID to claim the device">Pair your account</span>
+      <span class="pill pill-hint" title="Use this ID to claim the device" data-i18n="device.pair" data-i18n-title="device.pairTitle">Pair your account</span>
     </div>
     <div class="setting">
-      <label class="setting-label">Name</label>
-      <input type="text" id="devName" class="input-text" maxlength="32" placeholder="Device name">
+      <label class="setting-label" data-i18n="device.name">Name</label>
+      <input type="text" id="devName" class="input-text" maxlength="32" placeholder="Device name" data-i18n-placeholder="device.namePlaceholder">
     </div>
     <div class="setting">
-      <label class="setting-label">Server</label>
+      <label class="setting-label" data-i18n="device.server">Server</label>
       <span class="pill pill-status" id="devServerPill" aria-live="polite">--</span>
     </div>
     <div class="setting">
@@ -85,21 +102,21 @@
       <span class="pill pill-status" id="devMqttPill" aria-live="polite">--</span>
     </div>
     <div class="setting">
-      <label class="setting-label">Uptime</label>
-      <span class="setting-val-wide setting-uptime-combined" id="devCombinedUptime" title="Boot time since power-on; Server time since last cloud connection">--</span>
+      <label class="setting-label" data-i18n="device.uptime">Uptime</label>
+      <span class="setting-val-wide setting-uptime-combined" id="devCombinedUptime" title="Boot time since power-on; Server time since last cloud connection" data-i18n-title="device.uptimeTitle">--</span>
     </div>
-    <button class="btn btn-save" id="btnDevSave">Save Name</button>
+    <button class="btn btn-save" id="btnDevSave" data-i18n="device.saveName">Save Name</button>
     <div class="device-actions">
-      <button class="btn btn-secondary" id="btnWifiReset">WiFi Reset</button>
-      <button class="btn btn-secondary" id="btnReboot">Reboot</button>
+      <button class="btn btn-secondary" id="btnWifiReset" data-i18n="device.wifiReset">WiFi Reset</button>
+      <button class="btn btn-secondary" id="btnReboot" data-i18n="device.reboot">Reboot</button>
     </div>
     <div class="msg" id="devMsg"></div>
   </div>
 
   <div class="card" id="fl">
     <div class="card-title card-title-row">
-      <span class="card-title-text">Files</span>
-      <button class="pill-btn" id="btnBackupAll" type="button">Backup</button>
+      <span class="card-title-text" data-i18n="files.title">Files</span>
+      <button class="pill-btn" id="btnBackupAll" type="button" data-i18n="files.backup">Backup</button>
     </div>
     <div class="backup-progress-wrap" id="backupProgressWrap" style="display:none" aria-hidden="true">
       <div class="backup-progress-bar"><div class="backup-progress-fill" id="backupProgressFill" style="width:0%"></div></div>
@@ -109,17 +126,17 @@
       <canvas id="previewCanvas" width="256" height="128"></canvas>
       <div class="preview-name" id="previewName"></div>
     </div>
-    <div class="empty">Loading...</div>
+    <div class="empty" data-i18n="files.loading">Loading...</div>
   </div>
 
   <div class="card collapsible collapsed">
-    <div class="card-title">Web Cam</div>
+    <div class="card-title" data-i18n="cam.title">Web Cam</div>
     <div class="cam-preview-wrap">
-      <button class="cam-nav cam-nav-left" id="btnCamModePrev" type="button" aria-label="Previous mode" disabled>&lsaquo;</button>
+      <button class="cam-nav cam-nav-left" id="btnCamModePrev" type="button" aria-label="Previous mode" disabled data-i18n-aria="cam.prevMode">&lsaquo;</button>
       <canvas id="camPreviewCanvas" width="256" height="128" class="cam-preview"></canvas>
-      <button class="cam-nav cam-nav-right" id="btnCamModeNext" type="button" aria-label="Next mode" disabled>&rsaquo;</button>
+      <button class="cam-nav cam-nav-right" id="btnCamModeNext" type="button" aria-label="Next mode" disabled data-i18n-aria="cam.nextMode">&rsaquo;</button>
 
-      <button class="cam-overlay-btn" id="btnCamOverlay" type="button" aria-label="Start/stop stream">
+      <button class="cam-overlay-btn" id="btnCamOverlay" type="button" aria-label="Start/stop stream" data-i18n-aria="cam.toggleStream">
         <span class="cam-overlay-icon" aria-hidden="true"></span>
       </button>
 
@@ -127,24 +144,24 @@
     </div>
 
     <div class="setting cam-param" id="camParamCutoff" style="display:none">
-      <label class="setting-label">Cutoff</label>
+      <label class="setting-label" data-i18n="cam.cutoff">Cutoff</label>
       <input type="range" id="camCutoff" class="slider" min="0" max="255" value="128" disabled>
       <span class="setting-val" id="camCutoffVal">128</span>
     </div>
 
     <div class="setting cam-param" id="camParamBayer" style="display:none">
-      <label class="setting-label">Bayer</label>
+      <label class="setting-label" data-i18n="cam.bayer">Bayer</label>
       <select id="camBayerSize" class="input-select" disabled style="max-width:110px;flex:none">
         <option value="4">4×4</option>
         <option value="8" selected>8×8</option>
       </select>
-      <span class="setting-label" style="width:auto;flex:none;opacity:.9">Strength</span>
+      <span class="setting-label" style="width:auto;flex:none;opacity:.9" data-i18n="cam.strength">Strength</span>
       <input type="range" id="camBayerStrength" class="slider" min="0" max="255" value="96" disabled>
       <span class="setting-val" id="camBayerStrengthVal">96</span>
     </div>
 
     <div class="setting cam-param" id="camParamNoise" style="display:none">
-      <label class="setting-label">Noise</label>
+      <label class="setting-label" data-i18n="cam.noise">Noise</label>
       <input type="range" id="camNoise" class="slider" min="0" max="128" value="24" disabled>
       <span class="setting-val" id="camNoiseVal">24</span>
     </div>
@@ -155,23 +172,23 @@
   <div class="card collapsible collapsed">
     <div class="card-title">MQTT</div>
     <div class="setting">
-      <label class="setting-label">Enabled</label>
+      <label class="setting-label" data-i18n="mqtt.enabled">Enabled</label>
       <button class="btn btn-mute" id="btnMqtt">OFF</button>
     </div>
     <div class="setting">
-      <label class="setting-label">Host</label>
+      <label class="setting-label" data-i18n="mqtt.host">Host</label>
       <input type="text" id="mqttHost" class="input-text" placeholder="192.168.1.x" maxlength="127">
     </div>
     <div class="setting">
-      <label class="setting-label">Port</label>
+      <label class="setting-label" data-i18n="mqtt.port">Port</label>
       <div class="number-stepper">
-        <button class="step-btn" id="mqttPortDec" type="button" aria-label="Decrease port">
+        <button class="step-btn" id="mqttPortDec" type="button" aria-label="Decrease port" data-i18n-aria="mqtt.portDec">
           <svg class="step-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
         </button>
         <input type="number" id="mqttPort" class="input-text input-number" value="1883" min="1" max="65535" inputmode="numeric">
-        <button class="step-btn" id="mqttPortInc" type="button" aria-label="Increase port">
+        <button class="step-btn" id="mqttPortInc" type="button" aria-label="Increase port" data-i18n-aria="mqtt.portInc">
           <svg class="step-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <line x1="5" y1="12" x2="19" y2="12"></line>
             <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -180,53 +197,53 @@
       </div>
     </div>
     <div class="setting">
-      <label class="setting-label">User</label>
-      <input type="text" id="mqttUser" class="input-text" placeholder="(optional)" maxlength="128">
+      <label class="setting-label" data-i18n="mqtt.user">User</label>
+      <input type="text" id="mqttUser" class="input-text" placeholder="(optional)" maxlength="128" data-i18n-placeholder="mqtt.optional">
     </div>
     <div class="setting">
-      <label class="setting-label">Password</label>
-      <input type="password" id="mqttPass" class="input-text" placeholder="(optional)" maxlength="128">
+      <label class="setting-label" data-i18n="mqtt.password">Password</label>
+      <input type="password" id="mqttPass" class="input-text" placeholder="(optional)" maxlength="128" data-i18n-placeholder="mqtt.optional">
     </div>
     <div class="setting">
-      <label class="setting-label">Prefix</label>
+      <label class="setting-label" data-i18n="mqtt.prefix">Prefix</label>
       <input type="text" id="mqttPrefix" class="input-text" value="qbit" placeholder="qbit" maxlength="64">
     </div>
     <div class="mqtt-hint">
-      Topics: <code>&lt;prefix&gt;/&lt;id&gt;/status</code>, <code>.../info</code>, <code>.../command</code>
+      <span data-i18n="mqtt.topics">Topics</span>: <code>&lt;prefix&gt;/&lt;id&gt;/status</code>, <code>.../info</code>, <code>.../command</code>
     </div>
-    <button class="btn btn-save" id="btnMqttSave">Save MQTT</button>
+    <button class="btn btn-save" id="btnMqttSave" data-i18n="mqtt.save">Save MQTT</button>
   </div>
 
   <div class="card collapsible collapsed">
-    <div class="card-title">Settings</div>
+    <div class="card-title" data-i18n="settings.title">Settings</div>
     <div class="setting">
-      <label class="setting-label">Speed</label>
+      <label class="setting-label" data-i18n="settings.speed">Speed</label>
       <input type="range" id="rSpeed" min="1" max="10" value="5" class="slider">
       <span class="setting-val" id="vSpeed">5</span>
     </div>
     <div class="setting">
-      <label class="setting-label">Brightness</label>
+      <label class="setting-label" data-i18n="settings.brightness">Brightness</label>
       <input type="range" id="rBright" min="0" max="255" value="128" class="slider">
       <span class="setting-val" id="vBright">128</span>
     </div>
     <div class="setting">
-      <label class="setting-label">Sound</label>
+      <label class="setting-label" data-i18n="settings.sound">Sound</label>
       <button class="btn btn-mute" id="btnMute">ON</button>
     </div>
-    <button class="btn btn-save" id="btnSave">Save</button>
+    <button class="btn btn-save" id="btnSave" data-i18n="common.save">Save</button>
   </div>
 
   <div class="card collapsible collapsed">
-    <div class="card-title">Weather</div>
+    <div class="card-title" data-i18n="weather.title">Weather</div>
     <div class="setting">
-      <label class="setting-label">Location</label>
+      <label class="setting-label" data-i18n="weather.location">Location</label>
       <span class="setting-val-wide" id="wtName">--</span>
     </div>
     <div class="setting wt-search-row">
-      <label class="setting-label" for="wtQuery">Search</label>
+      <label class="setting-label" for="wtQuery" data-i18n="weather.search">Search</label>
       <div class="wt-search-wrap">
-        <input type="text" id="wtQuery" class="input-text wt-search-input" maxlength="64" placeholder="City name" autocomplete="off">
-        <button type="button" class="btn-wt-search" id="btnWtSearch" aria-label="Search">
+        <input type="text" id="wtQuery" class="input-text wt-search-input" maxlength="64" placeholder="City name" autocomplete="off" data-i18n-placeholder="weather.cityPlaceholder">
+        <button type="button" class="btn-wt-search" id="btnWtSearch" aria-label="Search" data-i18n-aria="weather.search">
           <svg class="wt-search-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
             <circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
             <path d="M15 15l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -235,16 +252,16 @@
       </div>
     </div>
     <div id="wtResults" class="wt-results-host" hidden></div>
-    <button class="btn btn-save" id="btnWtSave" disabled>Save Location</button>
+    <button class="btn btn-save" id="btnWtSave" disabled data-i18n="weather.save">Save Location</button>
     <div class="msg" id="wtMsg"></div>
   </div>
 
   <div class="card collapsible collapsed">
-    <div class="card-title">Timezone</div>
+    <div class="card-title" data-i18n="tz.title">Timezone</div>
     <div class="setting">
-      <label class="setting-label">Zone</label>
+      <label class="setting-label" data-i18n="tz.zone">Zone</label>
       <select id="tzSelect" class="input-select">
-        <option value="">Auto-detect</option>
+        <option value="" data-i18n="tz.auto">Auto-detect</option>
         <option value="Pacific/Midway">Pacific/Midway (UTC-11)</option>
         <option value="Pacific/Honolulu">Pacific/Honolulu (UTC-10)</option>
         <option value="America/Anchorage">America/Anchorage (UTC-9)</option>
@@ -282,17 +299,17 @@
         <option value="Pacific/Auckland">Pacific/Auckland (UTC+12)</option>
       </select>
     </div>
-    <button class="btn btn-save" id="btnTzSave">Save Timezone</button>
+    <button class="btn btn-save" id="btnTzSave" data-i18n="tz.save">Save Timezone</button>
   </div>
 
   <div class="card collapsible collapsed">
-    <div class="card-title">GPIO Pins</div>
+    <div class="card-title" data-i18n="pins.title">GPIO Pins</div>
     <div class="setting">
-      <label class="setting-label">Touch</label>
+      <label class="setting-label" data-i18n="pins.touch">Touch</label>
       <select id="pinTouch" class="input-select"></select>
     </div>
     <div class="setting">
-      <label class="setting-label">Buzzer</label>
+      <label class="setting-label" data-i18n="pins.buzzer">Buzzer</label>
       <select id="pinBuzzer" class="input-select"></select>
     </div>
     <div class="setting">
@@ -303,9 +320,9 @@
       <label class="setting-label">OLED SCL</label>
       <select id="pinSCL" class="input-select"></select>
     </div>
-    <div class="pin-hint">Changing pins will reboot the device.</div>
+    <div class="pin-hint" data-i18n="pins.hint">Changing pins will reboot the device.</div>
     <div class="msg" id="pinMsg"></div>
-    <button class="btn btn-save" id="btnPinSave">Save Pins</button>
+    <button class="btn btn-save" id="btnPinSave" data-i18n="pins.save">Save Pins</button>
   </div>
 
   <script src="jszip.min.js"></script>

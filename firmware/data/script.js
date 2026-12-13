@@ -10,16 +10,16 @@ function fmt(b) {
 function fmtUptime(sec) {
   sec = Math.floor(Number(sec) || 0);
   if (sec < 0) sec = 0;
-  if (sec < 60) return '< 1 min';
+  if (sec < 60) return t('uptime.lt1');
   var totalMin = Math.floor(sec / 60);
   var d = Math.floor(totalMin / 1440);
   var h = Math.floor((totalMin % 1440) / 60);
   var m = totalMin % 60;
   var parts = [];
-  if (d > 0) parts.push(d + 'd');
-  if (h > 0) parts.push(h + 'h');
-  if (m > 0) parts.push(m + 'm');
-  return parts.length ? parts.join(' ') : '< 1 min';
+  if (d > 0) parts.push(d + t('uptime.d'));
+  if (h > 0) parts.push(h + t('uptime.h'));
+  if (m > 0) parts.push(m + t('uptime.m'));
+  return parts.length ? parts.join(' ') : t('uptime.lt1');
 }
 
 // Match OLED / C++: leading "v" only for semantic versions (e.g. 1.2.3); dev hashes stay as-is.
@@ -33,9 +33,330 @@ function fmtFwVerLabel(ver) {
   return s;
 }
 
+// ---------------------------------------------------------------------------
+// i18n -- English / Persian (fa), persisted in localStorage
+// ---------------------------------------------------------------------------
+var I18N = {
+  en: {
+    'brand.sub': 'Dashboard',
+    'lang.label': 'Language',
+    'theme.toLight': 'Switch to light mode',
+    'theme.toDark': 'Switch to dark mode',
+    'storage.title': 'Storage',
+    'upload.title': 'Upload',
+    'upload.hint': 'Drop .qgif files here or tap to upload',
+    'device.title': 'Device',
+    'device.id': 'ID',
+    'device.pair': 'Pair your account',
+    'device.pairTitle': 'Use this ID to claim the device',
+    'device.name': 'Name',
+    'device.namePlaceholder': 'Device name',
+    'device.server': 'Server',
+    'device.uptime': 'Uptime',
+    'device.uptimeTitle': 'Boot time since power-on; Server time since last cloud connection',
+    'device.saveName': 'Save Name',
+    'device.wifiReset': 'WiFi Reset',
+    'device.reboot': 'Reboot',
+    'device.uptimeCombined': 'Boot: {boot} · Server: {server}',
+    'device.confirmWifi': 'Reset WiFi? The device will disconnect. You can then connect to its AP to choose a new network.',
+    'device.resettingWifi': 'Resetting WiFi...',
+    'device.wifiResetDone': 'WiFi reset. Device disconnected. Connect to QBIT AP to set a new network.',
+    'device.connLostDisconnect': 'Connection lost (device may have disconnected).',
+    'device.confirmReboot': 'Reboot the device?',
+    'device.rebooting': 'Rebooting...',
+    'device.rebootDone': 'Rebooting. Connection will be lost.',
+    'device.connLostReboot': 'Connection lost (device may be rebooting).',
+    'status.connected': 'Connected',
+    'status.disconnected': 'Disconnected',
+    'status.off': 'Off',
+    'common.on': 'ON',
+    'common.off': 'OFF',
+    'common.save': 'Save',
+    'common.saved': 'Saved',
+    'common.play': 'Play',
+    'common.del': 'Del',
+    'fw.title': 'Firmware',
+    'fw.update': 'Firmware update',
+    'fw.current': 'Current',
+    'fw.latest': 'Latest version',
+    'fw.openFlasher': 'Open QBIT Flasher',
+    'files.title': 'Files',
+    'files.backup': 'Backup',
+    'files.loading': 'Loading...',
+    'files.empty': 'No .qgif files yet.',
+    'files.loadError': 'Error loading files',
+    'files.confirmDelete': 'Delete {name}?',
+    'files.uploading': 'Uploading {cur}/{total}: {name}...',
+    'files.uploaded': 'Uploaded {count} file{plural}.',
+    'files.uploadPartial': '{ok} ok, {fail} failed: {errs}',
+    'files.uploadFailed': 'Upload failed',
+    'files.backupNone': 'No .qgif files to backup.',
+    'files.backupFail': 'Backup failed: {err}',
+    'files.jszipMissing': 'JSZip not loaded. Check your connection.',
+    'cam.title': 'Web Cam',
+    'cam.prevMode': 'Previous mode',
+    'cam.nextMode': 'Next mode',
+    'cam.toggleStream': 'Start/stop stream',
+    'cam.cutoff': 'Cutoff',
+    'cam.bayer': 'Bayer',
+    'cam.strength': 'Strength',
+    'cam.noise': 'Noise',
+    'cam.mode.threshold': 'Threshold',
+    'cam.mode.floyd': 'Floyd–Steinberg',
+    'cam.mode.atkinson': 'Atkinson',
+    'cam.mode.bayer': 'Bayer (ordered)',
+    'cam.mode.noise': 'Noise',
+    'cam.streaming': 'Streaming — tap device to exit.',
+    'cam.busy': 'Web Cam is in use by another client.',
+    'cam.wsError': 'WebSocket error.',
+    'cam.blockedChrome': 'Camera blocked: browser requires HTTPS for camera access.\n\nTo fix in Chrome:\n1. Open chrome://flags/#unsafely-treat-insecure-origin-as-secure\n2. Add {host}\n3. Click Relaunch.',
+    'cam.blockedOther': 'Camera blocked: browser requires HTTPS for camera access.\n\nOpen this page in Chrome and enable the "Insecure origins treated as secure" flag for {host}.',
+    'cam.apiMissing': 'Camera API not available in this browser.',
+    'cam.requesting': 'Requesting camera access...',
+    'cam.denied': 'Camera denied: {err}',
+    'mqtt.enabled': 'Enabled',
+    'mqtt.host': 'Host',
+    'mqtt.port': 'Port',
+    'mqtt.portDec': 'Decrease port',
+    'mqtt.portInc': 'Increase port',
+    'mqtt.user': 'User',
+    'mqtt.password': 'Password',
+    'mqtt.optional': '(optional)',
+    'mqtt.prefix': 'Prefix',
+    'mqtt.topics': 'Topics',
+    'mqtt.save': 'Save MQTT',
+    'settings.title': 'Settings',
+    'settings.speed': 'Speed',
+    'settings.brightness': 'Brightness',
+    'settings.sound': 'Sound',
+    'weather.title': 'Weather',
+    'weather.location': 'Location',
+    'weather.search': 'Search',
+    'weather.cityPlaceholder': 'City name',
+    'weather.save': 'Save Location',
+    'weather.searchResults': 'Search results',
+    'weather.searchError': 'Search error: {err}',
+    'weather.noResults': 'No results found.',
+    'weather.searchFailed': 'Search failed: {err}',
+    'weather.checkConn': 'Check connection.',
+    'weather.savedOk': 'Saved. Weather screen will show new location next time.',
+    'weather.saveFailed': 'Save failed: {err}',
+    'weather.unknownError': 'unknown error',
+    'tz.title': 'Timezone',
+    'tz.zone': 'Zone',
+    'tz.auto': 'Auto-detect',
+    'tz.save': 'Save Timezone',
+    'tz.detected': '{tz} (detected)',
+    'pins.title': 'GPIO Pins',
+    'pins.touch': 'Touch',
+    'pins.buzzer': 'Buzzer',
+    'pins.hint': 'Changing pins will reboot the device.',
+    'pins.save': 'Save Pins',
+    'pins.distinct': 'All four pins must be different.',
+    'pins.savedReboot': 'Saved. Rebooting device...',
+    'pins.rebooting': 'Rebooting...',
+    'pins.saveFailed': 'Save failed.',
+    'uptime.lt1': '< 1 min',
+    'uptime.d': 'd',
+    'uptime.h': 'h',
+    'uptime.m': 'm',
+    'page.title': 'QBIT Dashboard'
+  },
+  fa: {
+    'brand.sub': 'داشبورد',
+    'lang.label': 'زبان',
+    'theme.toLight': 'حالت روشن',
+    'theme.toDark': 'حالت تاریک',
+    'storage.title': 'حافظه',
+    'upload.title': 'آپلود',
+    'upload.hint': 'فایل‌های .qgif را اینجا رها کنید یا برای آپلود ضربه بزنید',
+    'device.title': 'دستگاه',
+    'device.id': 'شناسه',
+    'device.pair': 'اتصال حساب',
+    'device.pairTitle': 'از این شناسه برای ثبت دستگاه استفاده کنید',
+    'device.name': 'نام',
+    'device.namePlaceholder': 'نام دستگاه',
+    'device.server': 'سرور',
+    'device.uptime': 'آپ‌تایم',
+    'device.uptimeTitle': 'زمان روشن بودن از روشن شدن؛ زمان سرور از آخرین اتصال ابری',
+    'device.saveName': 'ذخیره نام',
+    'device.wifiReset': 'بازنشانی وای‌فای',
+    'device.reboot': 'راه‌اندازی مجدد',
+    'device.uptimeCombined': 'بوت: {boot} · سرور: {server}',
+    'device.confirmWifi': 'وای‌فای بازنشانی شود؟ دستگاه قطع می‌شود. سپس می‌توانید به AP آن وصل شوید و شبکه جدید را انتخاب کنید.',
+    'device.resettingWifi': 'در حال بازنشانی وای‌فای...',
+    'device.wifiResetDone': 'وای‌فای بازنشانی شد. دستگاه قطع شد. به AP کیوبیت وصل شوید تا شبکه جدید را تنظیم کنید.',
+    'device.connLostDisconnect': 'ارتباط قطع شد (ممکن است دستگاه قطع شده باشد).',
+    'device.confirmReboot': 'دستگاه راه‌اندازی مجدد شود؟',
+    'device.rebooting': 'در حال راه‌اندازی مجدد...',
+    'device.rebootDone': 'در حال راه‌اندازی مجدد. ارتباط قطع خواهد شد.',
+    'device.connLostReboot': 'ارتباط قطع شد (ممکن است دستگاه در حال راه‌اندازی مجدد باشد).',
+    'status.connected': 'متصل',
+    'status.disconnected': 'قطع',
+    'status.off': 'خاموش',
+    'common.on': 'روشن',
+    'common.off': 'خاموش',
+    'common.save': 'ذخیره',
+    'common.saved': 'ذخیره شد',
+    'common.play': 'پخش',
+    'common.del': 'حذف',
+    'fw.title': 'میان‌افزار',
+    'fw.update': 'به‌روزرسانی میان‌افزار',
+    'fw.current': 'فعلی',
+    'fw.latest': 'آخرین نسخه',
+    'fw.openFlasher': 'باز کردن فلشر کیوبیت',
+    'files.title': 'فایل‌ها',
+    'files.backup': 'پشتیبان',
+    'files.loading': 'در حال بارگذاری...',
+    'files.empty': 'هنوز فایل .qgif وجود ندارد.',
+    'files.loadError': 'خطا در بارگذاری فایل‌ها',
+    'files.confirmDelete': 'حذف {name}؟',
+    'files.uploading': 'آپلود {cur}/{total}: {name}...',
+    'files.uploaded': '{count} فایل آپلود شد.',
+    'files.uploadPartial': '{ok} موفق، {fail} ناموفق: {errs}',
+    'files.uploadFailed': 'آپلود ناموفق',
+    'files.backupNone': 'فایل .qgif برای پشتیبان‌گیری نیست.',
+    'files.backupFail': 'پشتیبان‌گیری ناموفق: {err}',
+    'files.jszipMissing': 'JSZip بارگذاری نشده. اتصال را بررسی کنید.',
+    'cam.title': 'دوربین وب',
+    'cam.prevMode': 'حالت قبلی',
+    'cam.nextMode': 'حالت بعدی',
+    'cam.toggleStream': 'شروع/توقف استریم',
+    'cam.cutoff': 'آستانه',
+    'cam.bayer': 'بایر',
+    'cam.strength': 'قدرت',
+    'cam.noise': 'نویز',
+    'cam.mode.threshold': 'آستانه',
+    'cam.mode.floyd': 'Floyd–Steinberg',
+    'cam.mode.atkinson': 'Atkinson',
+    'cam.mode.bayer': 'بایر (مرتب)',
+    'cam.mode.noise': 'نویز',
+    'cam.streaming': 'در حال استریم — برای خروج روی دستگاه ضربه بزنید.',
+    'cam.busy': 'دوربین وب توسط کلاینت دیگری در حال استفاده است.',
+    'cam.wsError': 'خطای WebSocket.',
+    'cam.blockedChrome': 'دوربین مسدود است: مرورگر برای دسترسی به دوربین به HTTPS نیاز دارد.\n\nرفع در کروم:\n1. صفحه chrome://flags/#unsafely-treat-insecure-origin-as-secure را باز کنید\n2. آدرس {host} را اضافه کنید\n3. روی Relaunch کلیک کنید.',
+    'cam.blockedOther': 'دوربین مسدود است: مرورگر برای دسترسی به دوربین به HTTPS نیاز دارد.\n\nاین صفحه را در کروم باز کنید و پرچم «Insecure origins treated as secure» را برای {host} فعال کنید.',
+    'cam.apiMissing': 'API دوربین در این مرورگر در دسترس نیست.',
+    'cam.requesting': 'درخواست دسترسی به دوربین...',
+    'cam.denied': 'دسترسی به دوربین رد شد: {err}',
+    'mqtt.enabled': 'فعال',
+    'mqtt.host': 'میزبان',
+    'mqtt.port': 'پورت',
+    'mqtt.portDec': 'کاهش پورت',
+    'mqtt.portInc': 'افزایش پورت',
+    'mqtt.user': 'کاربر',
+    'mqtt.password': 'رمز',
+    'mqtt.optional': '(اختیاری)',
+    'mqtt.prefix': 'پیشوند',
+    'mqtt.topics': 'تاپیک‌ها',
+    'mqtt.save': 'ذخیره MQTT',
+    'settings.title': 'تنظیمات',
+    'settings.speed': 'سرعت',
+    'settings.brightness': 'روشنایی',
+    'settings.sound': 'صدا',
+    'weather.title': 'آب‌وهوا',
+    'weather.location': 'موقعیت',
+    'weather.search': 'جستجو',
+    'weather.cityPlaceholder': 'نام شهر',
+    'weather.save': 'ذخیره موقعیت',
+    'weather.searchResults': 'نتایج جستجو',
+    'weather.searchError': 'خطای جستجو: {err}',
+    'weather.noResults': 'نتیجه‌ای یافت نشد.',
+    'weather.searchFailed': 'جستجو ناموفق: {err}',
+    'weather.checkConn': 'اتصال را بررسی کنید.',
+    'weather.savedOk': 'ذخیره شد. صفحه آب‌وهوا دفعه بعد موقعیت جدید را نشان می‌دهد.',
+    'weather.saveFailed': 'ذخیره ناموفق: {err}',
+    'weather.unknownError': 'خطای ناشناخته',
+    'tz.title': 'منطقه زمانی',
+    'tz.zone': 'منطقه',
+    'tz.auto': 'تشخیص خودکار',
+    'tz.save': 'ذخیره منطقه زمانی',
+    'tz.detected': '{tz} (تشخیص‌داده‌شده)',
+    'pins.title': 'پین‌های GPIO',
+    'pins.touch': 'لمس',
+    'pins.buzzer': 'بازر',
+    'pins.hint': 'تغییر پین‌ها دستگاه را راه‌اندازی مجدد می‌کند.',
+    'pins.save': 'ذخیره پین‌ها',
+    'pins.distinct': 'هر چهار پین باید متفاوت باشند.',
+    'pins.savedReboot': 'ذخیره شد. در حال راه‌اندازی مجدد دستگاه...',
+    'pins.rebooting': 'در حال راه‌اندازی مجدد...',
+    'pins.saveFailed': 'ذخیره ناموفق.',
+    'uptime.lt1': '< ۱ دقیقه',
+    'uptime.d': 'ر',
+    'uptime.h': 'س',
+    'uptime.m': 'د',
+    'page.title': 'داشبورد کیوبیت'
+  }
+};
+
+var _lang = 'en';
+
+function t(key, vars) {
+  var dict = I18N[_lang] || I18N.en;
+  var s = dict[key];
+  if (s == null) s = (I18N.en[key] != null) ? I18N.en[key] : key;
+  if (vars) {
+    Object.keys(vars).forEach(function (k) {
+      s = s.split('{' + k + '}').join(String(vars[k]));
+    });
+  }
+  return s;
+}
+
+function applyI18n() {
+  document.querySelectorAll('[data-i18n]').forEach(function (el) {
+    var key = el.getAttribute('data-i18n');
+    if (!key) return;
+    el.textContent = t(key);
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
+    var key = el.getAttribute('data-i18n-placeholder');
+    if (key) el.setAttribute('placeholder', t(key));
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(function (el) {
+    var key = el.getAttribute('data-i18n-title');
+    if (key) el.setAttribute('title', t(key));
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach(function (el) {
+    var key = el.getAttribute('data-i18n-aria');
+    if (key) el.setAttribute('aria-label', t(key));
+  });
+  document.title = t('page.title');
+  var sel = document.getElementById('langSelect');
+  if (sel) sel.value = _lang;
+}
+
+function setLang(lang) {
+  if (lang !== 'en' && lang !== 'fa') lang = 'en';
+  _lang = lang;
+  localStorage.setItem('lang', lang);
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+  applyI18n();
+  document.dispatchEvent(new CustomEvent('langchange', { detail: { lang: lang } }));
+}
+
+(function initLang() {
+  var saved = localStorage.getItem('lang');
+  if (saved !== 'en' && saved !== 'fa') saved = 'en';
+  _lang = saved;
+  document.documentElement.lang = saved;
+  document.documentElement.dir = saved === 'fa' ? 'rtl' : 'ltr';
+  function bind() {
+    applyI18n();
+    var sel = document.getElementById('langSelect');
+    if (sel) {
+      sel.value = _lang;
+      sel.addEventListener('change', function () { setLang(sel.value); });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+})();
+
 function setServerPill(el, connected) {
   el.classList.remove('pill-na');
-  el.textContent = connected ? 'Connected' : 'Disconnected';
+  el.textContent = connected ? t('status.connected') : t('status.disconnected');
   el.classList.toggle('pill-on', connected);
   el.classList.toggle('pill-off', !connected);
 }
@@ -43,11 +364,11 @@ function setServerPill(el, connected) {
 function setMqttPill(el, enabled, connected) {
   el.classList.remove('pill-on', 'pill-off', 'pill-na');
   if (!enabled) {
-    el.textContent = 'Off';
+    el.textContent = t('status.off');
     el.classList.add('pill-na');
     return;
   }
-  el.textContent = connected ? 'Connected' : 'Disconnected';
+  el.textContent = connected ? t('status.connected') : t('status.disconnected');
   el.classList.add(connected ? 'pill-on' : 'pill-off');
 }
 
@@ -115,7 +436,7 @@ function setMqttPill(el, enabled, connected) {
 
     var boot = fmtUptime(d.uptime_s);
     var srv = d.server_connected ? fmtUptime(d.server_uptime_s) : '—';
-    devCombinedUptime.textContent = 'Boot: ' + boot + ' · Server: ' + srv;
+    devCombinedUptime.textContent = t('device.uptimeCombined', { boot: boot, server: srv });
 
     devFirmwarePill.textContent = fmtFwVerLabel(d.firmware);
     hasFwUpdate = !!(d.update_available && d.latest_version);
@@ -156,6 +477,7 @@ function setMqttPill(el, enabled, connected) {
   refreshDevice();
   // Device card: status + minute-granularity uptimes — 5s keeps UI fresh without hammering the MCU.
   setInterval(refreshDevice, 5000);
+  document.addEventListener('langchange', refreshDevice);
 
   btnDevSave.addEventListener('click', function () {
     btnDevSave.disabled = true;
@@ -163,14 +485,14 @@ function setMqttPill(el, enabled, connected) {
       .then(function () {
         devNameDirty = false;
         btnDevSave.classList.add('saved');
-        btnDevSave.textContent = 'Saved';
+        btnDevSave.textContent = t('common.saved');
       })
       .catch(function () {})
       .finally(function () {
         btnDevSave.disabled = false;
         setTimeout(function () {
           btnDevSave.classList.remove('saved');
-          btnDevSave.textContent = 'Save Name';
+          btnDevSave.textContent = t('device.saveName');
         }, 2000);
       });
   });
@@ -180,35 +502,35 @@ function setMqttPill(el, enabled, connected) {
   var devMsg = document.getElementById('devMsg');
 
   btnWifiReset.addEventListener('click', function () {
-    if (!confirm('Reset WiFi? The device will disconnect. You can then connect to its AP to choose a new network.')) return;
+    if (!confirm(t('device.confirmWifi'))) return;
     btnWifiReset.disabled = true;
     devMsg.className = 'msg ok';
-    devMsg.textContent = 'Resetting WiFi...';
+    devMsg.textContent = t('device.resettingWifi');
     devMsg.style.display = 'block';
     fetch('/api/wifi-reset', { method: 'POST' })
       .then(function () {
-        devMsg.textContent = 'WiFi reset. Device disconnected. Connect to QBIT AP to set a new network.';
+        devMsg.textContent = t('device.wifiResetDone');
       })
       .catch(function () {
         devMsg.className = 'msg';
-        devMsg.textContent = 'Connection lost (device may have disconnected).';
+        devMsg.textContent = t('device.connLostDisconnect');
         btnWifiReset.disabled = false;
       });
   });
 
   btnReboot.addEventListener('click', function () {
-    if (!confirm('Reboot the device?')) return;
+    if (!confirm(t('device.confirmReboot'))) return;
     btnReboot.disabled = true;
     devMsg.className = 'msg ok';
-    devMsg.textContent = 'Rebooting...';
+    devMsg.textContent = t('device.rebooting');
     devMsg.style.display = 'block';
     fetch('/api/reboot', { method: 'POST' })
       .then(function () {
-        devMsg.textContent = 'Rebooting. Connection will be lost.';
+        devMsg.textContent = t('device.rebootDone');
       })
       .catch(function () {
         devMsg.className = 'msg';
-        devMsg.textContent = 'Connection lost (device may be rebooting).';
+        devMsg.textContent = t('device.connLostReboot');
         btnReboot.disabled = false;
       });
   });
@@ -228,9 +550,10 @@ function setMqttPill(el, enabled, connected) {
   var _mqttOn = false;
 
   function updateMqttBtn() {
-    btnMqtt.textContent = _mqttOn ? 'ON' : 'OFF';
+    btnMqtt.textContent = _mqttOn ? t('common.on') : t('common.off');
     btnMqtt.classList.toggle('muted', !_mqttOn);
   }
+  document.addEventListener('langchange', updateMqttBtn);
 
   function normalizePort(val) {
     var n = parseInt(val, 10);
@@ -283,14 +606,14 @@ function setMqttPill(el, enabled, connected) {
     fetch('/api/mqtt?' + params, { method: 'POST' })
       .then(function () {
         btnMqttSave.classList.add('saved');
-        btnMqttSave.textContent = 'Saved';
+        btnMqttSave.textContent = t('common.saved');
       })
       .catch(function () {})
       .finally(function () {
         btnMqttSave.disabled = false;
         setTimeout(function () {
           btnMqttSave.classList.remove('saved');
-          btnMqttSave.textContent = 'Save MQTT';
+          btnMqttSave.textContent = t('mqtt.save');
         }, 2000);
       });
   });
@@ -330,7 +653,7 @@ function setMqttPill(el, enabled, connected) {
     var unique = new Set(vals);
     if (unique.size < 4) {
       pinMsg.className = 'msg error';
-      pinMsg.textContent = 'All four pins must be different.';
+      pinMsg.textContent = t('pins.distinct');
       pinMsg.style.display = 'block';
       return;
     }
@@ -348,19 +671,19 @@ function setMqttPill(el, enabled, connected) {
       .then(function (d) {
         if (d.ok) {
           pinMsg.className = 'msg ok';
-          pinMsg.textContent = 'Saved. Rebooting device...';
+          pinMsg.textContent = t('pins.savedReboot');
           pinMsg.style.display = 'block';
-          btnPin.textContent = 'Rebooting...';
+          btnPin.textContent = t('pins.rebooting');
         } else {
           pinMsg.className = 'msg error';
-          pinMsg.textContent = d.error || 'Save failed.';
+          pinMsg.textContent = d.error || t('pins.saveFailed');
           pinMsg.style.display = 'block';
           btnPin.disabled = false;
         }
       })
       .catch(function () {
         pinMsg.className = 'msg error';
-        pinMsg.textContent = 'Connection lost (device may be rebooting).';
+        pinMsg.textContent = t('device.connLostReboot');
         pinMsg.style.display = 'block';
         btnPin.disabled = false;
       });
@@ -377,9 +700,10 @@ function setMqttPill(el, enabled, connected) {
   var _muted  = false;
 
   function updateMuteBtn() {
-    btnMute.textContent = _muted ? 'OFF' : 'ON';
+    btnMute.textContent = _muted ? t('common.off') : t('common.on');
     btnMute.classList.toggle('muted', _muted);
   }
+  document.addEventListener('langchange', updateMuteBtn);
 
   // Fetch current settings from device
   fetch('/api/settings').then(function (r) { return r.json(); }).then(function (s) {
@@ -419,14 +743,14 @@ function setMqttPill(el, enabled, connected) {
     fetch('/api/settings?save=1', { method: 'POST' })
       .then(function () {
         btnSave.classList.add('saved');
-        btnSave.textContent = 'Saved';
+        btnSave.textContent = t('common.saved');
       })
       .catch(function () {})
       .finally(function () {
         btnSave.disabled = false;
         setTimeout(function () {
           btnSave.classList.remove('saved');
-          btnSave.textContent = 'Save';
+          btnSave.textContent = t('common.save');
         }, 2000);
       });
   });
@@ -458,15 +782,15 @@ async function lf() {
     if (!files.length) {
       var emptyDiv = document.createElement('div');
       emptyDiv.className = 'empty';
-      emptyDiv.textContent = 'No .qgif files yet.';
+      emptyDiv.textContent = t('files.empty');
       el.appendChild(emptyDiv);
       var titleText = el.querySelector('.card-title-text');
-      if (titleText) titleText.textContent = 'Files';
+      if (titleText) titleText.textContent = t('files.title');
       return;
     }
 
     var titleText = el.querySelector('.card-title-text');
-    if (titleText) titleText.innerHTML = 'Files <span class="file-count">' + files.length + '</span>';
+    if (titleText) titleText.innerHTML = t('files.title') + ' <span class="file-count">' + files.length + '</span>';
 
     var listDiv = document.createElement('div');
     listDiv.className = 'file-list';
@@ -474,8 +798,8 @@ async function lf() {
       return '<div class="file">'
         + '<span class="file-name' + (f.playing ? ' playing' : '') + '">' + f.name + '</span>'
         + '<span class="file-size">' + fmt(f.size) + '</span>'
-        + '<button class="btn btn-play" onclick="pf(\'' + f.name + '\')">Play</button>'
-        + '<button class="btn btn-del"  onclick="df(\'' + f.name + '\')">Del</button>'
+        + '<button class="btn btn-play" onclick="pf(\'' + f.name + '\')">' + t('common.play') + '</button>'
+        + '<button class="btn btn-del"  onclick="df(\'' + f.name + '\')">' + t('common.del') + '</button>'
         + '</div>';
     }).join('');
     el.appendChild(listDiv);
@@ -491,10 +815,12 @@ async function lf() {
     if (oldEmpty) oldEmpty.remove();
     var errDiv = document.createElement('div');
     errDiv.className = 'empty';
-    errDiv.textContent = 'Error loading files';
+    errDiv.textContent = t('files.loadError');
     el.appendChild(errDiv);
   }
 }
+
+document.addEventListener('langchange', function () { lf(); });
 
 // Play a file
 async function pf(n) {
@@ -504,7 +830,7 @@ async function pf(n) {
 
 // Delete a file
 async function df(n) {
-  if (!confirm('Delete ' + n + '?')) return;
+  if (!confirm(t('files.confirmDelete', { name: n }))) return;
   await fetch('/api/delete?name=' + encodeURIComponent(n), { method: 'POST' });
   lf();
   ls();
@@ -516,7 +842,7 @@ async function uf1(file) {
   fd.append('file', file);
   var r = await fetch('/api/upload', { method: 'POST', body: fd });
   var d = await r.json();
-  return { ok: r.ok, name: file.name, error: d.error || 'Upload failed' };
+  return { ok: r.ok, name: file.name, error: d.error || t('files.uploadFailed') };
 }
 
 // Upload multiple files sequentially
@@ -529,7 +855,7 @@ async function uf(files) {
 
   for (var i = 0; i < files.length; i++) {
     m.className   = 'msg ok';
-    m.textContent = 'Uploading ' + (i + 1) + '/' + files.length + ': ' + files[i].name + '...';
+    m.textContent = t('files.uploading', { cur: i + 1, total: files.length, name: files[i].name });
     m.style.display = 'block';
 
     try {
@@ -544,10 +870,10 @@ async function uf(files) {
 
   if (fail == 0) {
     m.className   = 'msg ok';
-    m.textContent = 'Uploaded ' + ok + ' file' + (ok > 1 ? 's' : '') + '.';
+    m.textContent = t('files.uploaded', { count: ok, plural: ok > 1 ? 's' : '' });
   } else {
     m.className   = 'msg error';
-    m.textContent = ok + ' ok, ' + fail + ' failed: ' + errs.join('; ');
+    m.textContent = t('files.uploadPartial', { ok: ok, fail: fail, errs: errs.join('; ') });
   }
   m.style.display = 'block';
   lf();
@@ -622,17 +948,17 @@ dz.addEventListener('drop', function (e) {
       .then(function (arr) {
         if (arr && arr.error) {
           wtMsg.className = 'msg error';
-          wtMsg.textContent = 'Search error: ' + arr.error;
+          wtMsg.textContent = t('weather.searchError', { err: arr.error });
           wtMsg.style.display = 'block';
           return;
         }
         if (!Array.isArray(arr) || arr.length === 0) {
           wtMsg.className = 'msg error';
-          wtMsg.textContent = 'No results found.';
+          wtMsg.textContent = t('weather.noResults');
           wtMsg.style.display = 'block';
           return;
         }
-        var html = '<div class="wt-results-list" role="listbox" aria-label="Search results">';
+        var html = '<div class="wt-results-list" role="listbox" aria-label="' + t('weather.searchResults') + '">';
         arr.forEach(function (item, i) {
           var label = item.name + (item.country ? ', ' + item.country : '');
           var labelEsc = String(label)
@@ -672,7 +998,7 @@ dz.addEventListener('drop', function (e) {
       })
       .catch(function (e) {
         wtMsg.className = 'msg error';
-        wtMsg.textContent = 'Search failed: ' + (e && e.message ? e.message : 'Check connection.');
+        wtMsg.textContent = t('weather.searchFailed', { err: (e && e.message ? e.message : t('weather.checkConn')) });
         wtMsg.style.display = 'block';
       })
       .finally(function () { btnSearch.disabled = false; });
@@ -704,13 +1030,13 @@ dz.addEventListener('drop', function (e) {
         wtName.textContent = displayName;
         applyWeatherLocation(d);
         wtMsg.className = 'msg ok';
-        wtMsg.textContent = 'Saved. Weather screen will show new location next time.';
+        wtMsg.textContent = t('weather.savedOk');
         wtMsg.style.display = 'block';
         btnSave.classList.add('saved');
-        btnSave.textContent = 'Saved';
+        btnSave.textContent = t('common.saved');
         setTimeout(function () {
           btnSave.classList.remove('saved');
-          btnSave.textContent = 'Save Location';
+          btnSave.textContent = t('weather.save');
           btnSave.disabled = false;
         }, 2000);
 
@@ -721,7 +1047,7 @@ dz.addEventListener('drop', function (e) {
       })
       .catch(function (e) {
         wtMsg.className = 'msg error';
-        wtMsg.textContent = 'Save failed: ' + (e && e.message ? e.message : 'unknown error');
+        wtMsg.textContent = t('weather.saveFailed', { err: (e && e.message ? e.message : t('weather.unknownError')) });
         wtMsg.style.display = 'block';
         btnSave.disabled = false;
       });
@@ -743,7 +1069,7 @@ dz.addEventListener('drop', function (e) {
       if (!found) {
         var opt = document.createElement('option');
         opt.value = d.timezone;
-        opt.textContent = d.timezone + ' (detected)';
+        opt.textContent = t('tz.detected', { tz: d.timezone });
         tzSelect.appendChild(opt);
       }
       tzSelect.value = d.timezone;
@@ -756,14 +1082,14 @@ dz.addEventListener('drop', function (e) {
     fetch('/api/timezone?' + params, { method: 'POST' })
       .then(function () {
         btnTzSave.classList.add('saved');
-        btnTzSave.textContent = 'Saved';
+        btnTzSave.textContent = t('common.saved');
       })
       .catch(function () {})
       .finally(function () {
         btnTzSave.disabled = false;
         setTimeout(function () {
           btnTzSave.classList.remove('saved');
-          btnTzSave.textContent = 'Save Timezone';
+          btnTzSave.textContent = t('tz.save');
         }, 2000);
       });
   });
@@ -779,9 +1105,10 @@ dz.addEventListener('drop', function (e) {
     var isLight = document.documentElement.classList.contains('light-mode');
     btn.classList.toggle('is-light', isLight);
     btn.setAttribute('aria-pressed', isLight ? 'true' : 'false');
-    btn.setAttribute('aria-label', isLight ? 'Switch to dark mode' : 'Switch to light mode');
+    btn.setAttribute('aria-label', isLight ? t('theme.toDark') : t('theme.toLight'));
   }
   syncThemeButton();
+  document.addEventListener('langchange', syncThemeButton);
 
   btn.addEventListener('click', function () {
     document.documentElement.classList.toggle('light-mode');
@@ -880,7 +1207,7 @@ function startPreview(filename) {
 // Backup all .qgif files as a zip (client-side: fetch list, fetch each file via /api/file, zip with JSZip, download)
 function backupAllQgif() {
   if (typeof JSZip === 'undefined') {
-    alert('JSZip not loaded. Check your connection.');
+    alert(t('files.jszipMissing'));
     return;
   }
   var btn = document.getElementById('btnBackupAll');
@@ -909,7 +1236,7 @@ function backupAllQgif() {
     .then(function (r) { return r.json(); })
     .then(function (files) {
       if (!files.length) {
-        alert('No .qgif files to backup.');
+        alert(t('files.backupNone'));
         btn.disabled = false;
         hideProgress();
         return;
@@ -945,7 +1272,7 @@ function backupAllQgif() {
       return next();
     })
     .catch(function (err) {
-      alert('Backup failed: ' + (err && err.message ? err.message : 'unknown error'));
+      alert(t('files.backupFail', { err: (err && err.message ? err.message : t('weather.unknownError')) }));
       btn.disabled = false;
       hideProgress();
     });
@@ -1032,13 +1359,9 @@ pollCurrent();
   var _timerId   = null;
 
   // Mode + parameters (live-tunable)
-  var MODES = [
-    { id: 'threshold', name: 'Threshold' },
-    { id: 'floyd',     name: 'Floyd–Steinberg' },
-    { id: 'atkinson',  name: 'Atkinson' },
-    { id: 'bayer',     name: 'Bayer (ordered)' },
-    { id: 'noise',     name: 'Noise' }
-  ];
+  var MODE_IDS = ['threshold', 'floyd', 'atkinson', 'bayer', 'noise'];
+  function modeLabelText(idx) { return t('cam.mode.' + MODE_IDS[idx]); }
+  function modeId(idx) { return MODE_IDS[idx]; }
   // Default to Bayer (ordered) as first mode
   var _modeIdx = 3;
   var _cutoff = 128;          // used by all modes as the baseline cutoff
@@ -1203,7 +1526,7 @@ pollCurrent();
     var pixels = _offCtx.getImageData(0, 0, W, H).data;
     computeLuma(pixels);
 
-    var mode = MODES[_modeIdx].id;
+    var mode = modeId(_modeIdx);
     var frame;
     if (mode === 'threshold') frame = packThresholdFromLuma();
     else if (mode === 'floyd') frame = packFloyd();
@@ -1215,6 +1538,8 @@ pollCurrent();
     _ws.send(frame.buffer);
     _timerId = setTimeout(sendFrame, FRAME_INTERVAL_MS);
   }
+
+  document.addEventListener('langchange', function () { updateModeUI(); });
 
   function setControlsEnabled(on) {
     btnModePrev.disabled = !on;
@@ -1230,7 +1555,7 @@ pollCurrent();
   }
 
   function updateModeUI() {
-    var m = MODES[_modeIdx];
+    var m = { id: modeId(_modeIdx), name: modeLabelText(_modeIdx) };
     modeLabel.textContent = m.name;
 
     // default: hide all param rows; show cutoff always while running
@@ -1301,7 +1626,7 @@ pollCurrent();
       // Enable mode + params once streaming starts
       setControlsEnabled(true);
       updateModeUI();
-      showMsg('Streaming \u2014 tap device to exit.', false);
+      showMsg(t('cam.streaming'), false);
       setOverlayState();
       btnOverlay.classList.add('hidden');
       sendFrame();
@@ -1313,7 +1638,7 @@ pollCurrent();
       try {
         var msg = JSON.parse(evt.data);
         if (msg && msg.error === 'busy') {
-          stop('Web Cam is in use by another client.');
+          stop(t('cam.busy'));
           return;
         }
       } catch (e) {
@@ -1334,7 +1659,7 @@ pollCurrent();
     };
     _ws.onerror = function () {
       _starting = false;
-      showMsg('WebSocket error.', true);
+      showMsg(t('cam.wsError'), true);
       stop();
     };
   }
@@ -1350,27 +1675,22 @@ pollCurrent();
       var host = 'http://' + window.location.host;
       var msg;
       if (isChrome) {
-        msg = 'Camera blocked: browser requires HTTPS for camera access.\n\n'
-            + 'To fix in Chrome:\n'
-            + '1. Open chrome://flags/#unsafely-treat-insecure-origin-as-secure\n'
-            + '2. Add ' + host + '\n'
-            + '3. Click Relaunch.';
+        msg = t('cam.blockedChrome', { host: host });
       } else {
-        msg = 'Camera blocked: browser requires HTTPS for camera access.\n\n'
-            + 'Open this page in Chrome and enable the "Insecure origins treated as secure" flag for ' + host + '.';
+        msg = t('cam.blockedOther', { host: host });
       }
       showMsg(msg, true);
       _starting = false;
       return;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showMsg('Camera API not available in this browser.', true);
+      showMsg(t('cam.apiMissing'), true);
       _starting = false;
       return;
     }
     btnOverlay.classList.add('pulse');
     setTimeout(function () { btnOverlay.classList.remove('pulse'); }, 300);
-    showMsg('Requesting camera access...');
+    showMsg(t('cam.requesting'));
 
     navigator.mediaDevices.getUserMedia({
       video: { width: { ideal: 128 }, height: { ideal: 64 }, facingMode: 'user' }
@@ -1395,7 +1715,7 @@ pollCurrent();
         openWs();
       });
     }).catch(function (err) {
-      showMsg('Camera denied: ' + (err.message || err), true);
+      showMsg(t('cam.denied', { err: (err.message || err) }), true);
       btnOverlay.classList.remove('hidden');
       _starting = false;
     });
@@ -1434,8 +1754,8 @@ pollCurrent();
 
   function cycleMode(dir) {
     if (!_running || _paused) return;
-    _modeIdx = (_modeIdx + dir) % MODES.length;
-    if (_modeIdx < 0) _modeIdx += MODES.length;
+    _modeIdx = (_modeIdx + dir) % MODE_IDS.length;
+    if (_modeIdx < 0) _modeIdx += MODE_IDS.length;
     updateModeUI();
   }
   btnModePrev.addEventListener('click', function () { cycleMode(-1); });
