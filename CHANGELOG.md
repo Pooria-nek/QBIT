@@ -10,10 +10,18 @@ The web platform (`web/`) is deployed continuously and is not versioned here. Re
 
 ## [Unreleased]
 
+### Added
+
+- Canva mode on the device dashboard: draw 128×64 black-and-white on a web canvas and
+  stream it live to the OLED over `/ws_canvas` (same live-display path as Web Cam).
+
 ### Fixed
 
 - Devices in time zones listed on the dashboard but missing from the firmware table
   (including Asia/Tehran, UTC+3:30) now show the correct local time.
+- Canva / Web Cam live feed no longer disconnects right after Start Live with WebSocket
+  code 1005. The LAN `/24` gate that closed sockets without a close status is removed;
+  stale live-client state is reclaimed so a new session can start.
 
 ## [1.9.4] - 2026-11-11
 

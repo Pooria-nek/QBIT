@@ -1205,6 +1205,79 @@ body {
   animation: camPulse .28s ease-in-out;
 }
 
+/* Canva live draw (same OLED feed path as Web Cam) */
+.canva-preview-wrap {
+  position: relative;
+  margin: 8px 0 10px;
+}
+
+.canva-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  margin: 0 auto;
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #000;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.canva-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.canva-tool {
+  border: 1px solid var(--border);
+  background: var(--bg-elevated, rgba(255, 255, 255, .04));
+  color: var(--text);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: .85em;
+  cursor: pointer;
+}
+
+.canva-tool.active {
+  border-color: var(--red-light, #e85d5d);
+  color: var(--red-light, #e85d5d);
+}
+
+.canva-tool:disabled,
+.canva-clear:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.canva-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 140px;
+  min-width: 140px;
+  font-size: .85em;
+  color: var(--text-muted);
+}
+
+.canva-size .slider {
+  flex: 1;
+  min-width: 72px;
+}
+
+.canva-clear {
+  margin-left: auto;
+}
+
+#btnCanvaLive {
+  flex: 0 0 auto;
+}
+
 /* Footer */
 .footer {
   text-align: center;

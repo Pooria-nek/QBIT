@@ -6,6 +6,7 @@
 #include <LittleFS.h>
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
+#include <string.h>
 #if defined(ESP32) || defined(ESP8266)
 #include <WiFi.h>
 #endif
@@ -574,22 +575,28 @@ static void handlePostTimezone(AsyncWebServerRequest *request) {
 }
 
 // ==========================================================================
-//  Web Cam WebSocket (/ws_cam)
+//  Live OLED feed WebSockets (/ws_cam, /ws_canvas)
 // ==========================================================================
 
 static AsyncWebSocket      _camWs("/ws_cam");
+static AsyncWebSocket      _canvaWs("/ws_canvas");
 static uint8_t             _camBuf[QGIF_FRAME_SIZE];
 static volatile bool       _camFrameNew       = false;
 static SemaphoreHandle_t   _camMutex          = nullptr;
 static volatile int        _camClientCount    = 0;
 static uint32_t            _camActiveClientId = 0;
 static uint32_t            _camLastFrameMs    = 0;
+static char                _camModeLabel[16]  = "Web Cam";
 static void              (*_onCamStart)()     = nullptr;
 static void              (*_onCamStop)()      = nullptr;
 
 void webCamSetCallbacks(void (*onStart)(), void (*onStop)()) {
     _onCamStart = onStart;
     _onCamStop  = onStop;
+}
+
+const char *webCamModeLabel() {
+    return _camModeLabel;
 }
 
 bool webCamHasNewFrame() {
@@ -607,30 +614,33 @@ void webCamConsumeFrame(uint8_t *dst) {
 
 void webCamDisconnectAll() {
     _camWs.closeAll();
+    _canvaWs.closeAll();
 }
 
-static void onCamWsEvent(AsyncWebSocket *server, AsyncWebSocketClient *client,
-                         AwsEventType type, void *arg, uint8_t *data, size_t len) {
+static void onLiveWsEvent(AsyncWebSocket *server, AsyncWebSocketClient *client,
+                          AwsEventType type, void *arg, uint8_t *data, size_t len,
+                          const char *modeLabel) {
     switch (type) {
         case WS_EVT_CONNECT: {
-            // Allow only one active Web Cam client at a time. Reject new connection
-            // if someone is already streaming; do not touch the existing client.
-            // Basic IP subnet check: only allow same /24 as device STA IP.
-#if defined(ESP32) || defined(ESP8266)
-            IPAddress remote = client->remoteIP();
-            IPAddress local  = WiFi.localIP();
-            if ((remote[0] != local[0]) || (remote[1] != local[1]) || (remote[2] != local[2])) {
-                client->close();
-                break;
-            }
-#endif
+            // One live client at a time (cam + canva share the OLED session).
+            // No subnet gate: dashboard is already LAN-local; the old /24 check
+            // closed sockets with no close code (browser reports 1005) and false
+            // rejected valid clients (SoftAP, routed LAN, unknown remoteIP).
             if (_camActiveClientId != 0) {
-                client->text("{\"error\":\"busy\",\"message\":\"Web Cam is in use by another client\"}");
-                client->close();
-                break;
+                // Stale id after a dropped TCP session — reclaim if no clients left.
+                if (_camWs.count() + _canvaWs.count() <= 1) {
+                    _camActiveClientId = 0;
+                    _camClientCount = 0;
+                } else {
+                    client->text("{\"error\":\"busy\",\"message\":\"Live display is in use by another client\"}");
+                    client->close();
+                    break;
+                }
             }
             _camClientCount++;
             _camActiveClientId = client->id();
+            strncpy(_camModeLabel, modeLabel ? modeLabel : "Live", sizeof(_camModeLabel) - 1);
+            _camModeLabel[sizeof(_camModeLabel) - 1] = '\0';
             if (_onCamStart) _onCamStart();
             break;
         }
@@ -642,14 +652,29 @@ static void onCamWsEvent(AsyncWebSocket *server, AsyncWebSocketClient *client,
                 if (_onCamStop) _onCamStop();
                 if (_camClientCount > 0) _camClientCount--;
             }
-            _camWs.cleanupClients();
+            server->cleanupClients();
             break;
         case WS_EVT_DATA: {
             AwsFrameInfo *info = (AwsFrameInfo *)arg;
             // Accept frames only from the active client
             if (client->id() != _camActiveClientId) {
-                client->text("{\"error\":\"busy\",\"message\":\"Web Cam is in use by another client\"}");
+                client->text("{\"error\":\"busy\",\"message\":\"Live display is in use by another client\"}");
                 client->close();
+                break;
+            }
+            // Optional text handshake: {"mode":"Canva"} (or "Web Cam") to set OLED label.
+            if (info->final && info->index == 0 && info->opcode == WS_TEXT &&
+                len > 0 && len < 64) {
+                char tmp[64];
+                memcpy(tmp, data, len);
+                tmp[len] = '\0';
+                if (strstr(tmp, "Canva")) {
+                    strncpy(_camModeLabel, "Canva", sizeof(_camModeLabel) - 1);
+                    _camModeLabel[sizeof(_camModeLabel) - 1] = '\0';
+                } else if (strstr(tmp, "Web Cam")) {
+                    strncpy(_camModeLabel, "Web Cam", sizeof(_camModeLabel) - 1);
+                    _camModeLabel[sizeof(_camModeLabel) - 1] = '\0';
+                }
                 break;
             }
             // Rate-limit and accept only a complete, unfragmented binary message of exactly 1024 bytes
@@ -672,6 +697,16 @@ static void onCamWsEvent(AsyncWebSocket *server, AsyncWebSocketClient *client,
         default:
             break;
     }
+}
+
+static void onCamWsEvent(AsyncWebSocket *server, AsyncWebSocketClient *client,
+                         AwsEventType type, void *arg, uint8_t *data, size_t len) {
+    onLiveWsEvent(server, client, type, arg, data, len, "Web Cam");
+}
+
+static void onCanvaWsEvent(AsyncWebSocket *server, AsyncWebSocketClient *client,
+                           AwsEventType type, void *arg, uint8_t *data, size_t len) {
+    onLiveWsEvent(server, client, type, arg, data, len, "Canva");
 }
 
 // ==========================================================================
@@ -824,10 +859,12 @@ static void handleWeatherSearch(AsyncWebServerRequest *request) {
 // ==========================================================================
 
 void webDashboardInit(AsyncWebServer &server) {
-    // Cam WebSocket: create mutex, register event handler, and add to server
+    // Live feed WebSockets (cam + canva share one OLED session)
     _camMutex = xSemaphoreCreateMutex();
     _camWs.onEvent(onCamWsEvent);
+    _canvaWs.onEvent(onCanvaWsEvent);
     server.addHandler(&_camWs);
+    server.addHandler(&_canvaWs);
 
     // Dashboard at "/" only when STA is connected; when in AP mode (e.g. after WiFi lost
     // and portal restarted), "/" is left for NetWizard so opening 192.168.4.1/ shows WiFi setup.

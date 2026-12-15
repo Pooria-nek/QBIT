@@ -570,10 +570,17 @@ void displayTask(void *param) {
                     break;
 
                 case NetworkEvent::CAM_START:
-                    // Only interrupt idle GIF playback; leave games/timer/menus alone
-                    if (_state == GIF_PLAYBACK) {
+                    // Take over the OLED for live feed unless a game / WiFi setup
+                    // / claim-friend prompt is active (those need exclusive input).
+                    if (_state != CAM_VIEW &&
+                        _state != WIFI_SETUP &&
+                        _state != CLAIM_PROMPT &&
+                        _state != FRIEND_PROMPT &&
+                        !isGameDisplayState(_state)) {
                         enterState(CAM_VIEW);
-                        showText("[ Web Cam ]", "", "Waiting for feed...", "Tap to exit");
+                        char title[24];
+                        snprintf(title, sizeof(title), "[ %s ]", webCamModeLabel());
+                        showText(title, "", "Waiting for feed...", "Tap to exit");
                     }
                     break;
 

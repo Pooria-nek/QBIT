@@ -153,6 +153,26 @@
   </div>
 
   <div class="card collapsible collapsed">
+    <div class="card-title">Canva</div>
+    <div class="canva-preview-wrap">
+      <canvas id="canvaCanvas" width="256" height="128" class="canva-canvas" aria-label="Draw 128 by 64 black and white"></canvas>
+      <div class="cam-mode-watermark" id="canvaWatermark">128×64</div>
+    </div>
+    <div class="canva-tools" id="canvaTools">
+      <button class="canva-tool active" id="btnCanvaPen" type="button">Pen</button>
+      <button class="canva-tool" id="btnCanvaErase" type="button">Erase</button>
+      <label class="canva-size">
+        <span>Size</span>
+        <input type="range" id="canvaPenSize" class="slider" min="1" max="4" value="2">
+        <span class="setting-val" id="canvaPenSizeVal">2</span>
+      </label>
+      <button class="btn btn-secondary canva-clear" id="btnCanvaClear" type="button">Clear</button>
+      <button class="btn btn-save" id="btnCanvaLive" type="button">Start Live</button>
+    </div>
+    <div class="msg" id="canvaMsg"></div>
+  </div>
+
+  <div class="card collapsible collapsed">
     <div class="card-title">MQTT</div>
     <div class="setting">
       <label class="setting-label">Enabled</label>

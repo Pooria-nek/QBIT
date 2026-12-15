@@ -76,16 +76,20 @@ extern void weatherScreenInvalidateCache();
 extern bool weatherScreenRefreshNow();
 
 // ==========================================================================
-//  Web Cam streaming over WebSocket (/ws_cam)
+//  Live OLED feed over WebSocket (/ws_cam and /ws_canvas)
 // ==========================================================================
 //
-//  The browser captures the camera, converts each frame to a 1024-byte
-//  packed monochrome bitmap (QGIF format: bit 0 = lit pixel, bit 1 = dark),
-//  and sends it as a binary WebSocket message to /ws_cam.
+//  The browser converts each frame to a 1024-byte packed monochrome bitmap
+//  (QGIF format: bit 0 = lit pixel, bit 1 = dark) and sends it as a binary
+//  WebSocket message.  /ws_cam is used by Web Cam; /ws_canvas by Canva mode.
+//  Only one live client is allowed at a time across both endpoints.
 //
 //  Register callbacks to be notified when the first client connects (onStart)
 //  or the last client disconnects (onStop).  Call before server.begin().
 void webCamSetCallbacks(void (*onStart)(), void (*onStop)());
+
+// Label for the active live session ("Web Cam" or "Canva"), valid while live.
+const char *webCamModeLabel();
 
 // Returns true if a new cam frame (1024 bytes, QGIF format) is available.
 bool webCamHasNewFrame();
@@ -94,8 +98,8 @@ bool webCamHasNewFrame();
 // Clears the new-frame flag after copying.
 void webCamConsumeFrame(uint8_t *dst);
 
-// Close all connected cam WebSocket clients (e.g. called from display task
-// when the user taps the device to exit cam view).
+// Close all connected live WebSocket clients (e.g. called from display task
+// when the user taps the device to exit live view).
 void webCamDisconnectAll();
 
 #endif // WEB_DASHBOARD_H

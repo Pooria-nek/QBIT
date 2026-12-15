@@ -1313,7 +1313,7 @@ pollCurrent();
       try {
         var msg = JSON.parse(evt.data);
         if (msg && msg.error === 'busy') {
-          stop('Web Cam is in use by another client.');
+          stop('Live display is in use by another client.');
           return;
         }
       } catch (e) {
@@ -1475,4 +1475,312 @@ pollCurrent();
   updateModeUI();
   btnOverlay.classList.remove('hidden');
   setOverlayState();
+})();
+
+// ==========================================================================
+//  Canva mode -- draw 128x64 B&W and stream via /ws_canvas.
+//  QGIF packing: bit 1 = dark, bit 0 = lit. Same OLED path as Web Cam.
+// ==========================================================================
+(function () {
+  var canvas   = document.getElementById('canvaCanvas');
+  var btnLive  = document.getElementById('btnCanvaLive');
+  var btnPen   = document.getElementById('btnCanvaPen');
+  var btnErase = document.getElementById('btnCanvaErase');
+  var btnClear = document.getElementById('btnCanvaClear');
+  var sizeInput = document.getElementById('canvaPenSize');
+  var sizeVal  = document.getElementById('canvaPenSizeVal');
+  var canvaMsg = document.getElementById('canvaMsg');
+  if (!canvas || !btnLive) return;
+
+  var W = 128, H = 64;
+  var SCALE = 2; // canvas is 256x128; map pointer → logical pixels
+  var FRAME_INTERVAL_MS = 100;
+  var FRAME_BYTES = (W * H) >> 3; // 1024
+
+  var _ctx = canvas.getContext('2d');
+  var _pixels = new Uint8Array(W * H); // 0 = lit (white), 1 = dark (black)
+  var _ws = null;
+  var _running = false;
+  var _starting = false;
+  var _timerId = null;
+  var _dirty = false;
+  var _drawing = false;
+  var _tool = 'pen'; // pen | erase
+  var _penSize = 2;
+  var _lastX = -1;
+  var _lastY = -1;
+  var _stopMsg = '';
+  var _closing = false;
+
+  function showMsg(text, isErr) {
+    canvaMsg.textContent   = text;
+    canvaMsg.className     = 'msg ' + (isErr ? 'error' : 'ok');
+    canvaMsg.style.display = text ? 'block' : 'none';
+  }
+
+  function setLiveButton() {
+    btnLive.textContent = (_running || _starting) ? 'Stop Live' : 'Start Live';
+    btnLive.disabled = false;
+  }
+
+  function setTool(tool) {
+    _tool = tool;
+    btnPen.classList.toggle('active', tool === 'pen');
+    btnErase.classList.toggle('active', tool === 'erase');
+  }
+
+  function clearPixels() {
+    for (var i = 0; i < _pixels.length; i++) _pixels[i] = 1; // dark background
+    _dirty = true;
+    paintPreview();
+  }
+
+  function paintPreview() {
+    var img = _ctx.createImageData(W * SCALE, H * SCALE);
+    var d = img.data;
+    for (var y = 0; y < H; y++) {
+      for (var x = 0; x < W; x++) {
+        var dark = _pixels[y * W + x];
+        var col = dark ? 0 : 255;
+        for (var sy = 0; sy < SCALE; sy++) {
+          for (var sx = 0; sx < SCALE; sx++) {
+            var p = ((y * SCALE + sy) * W * SCALE + (x * SCALE + sx)) * 4;
+            d[p] = d[p + 1] = d[p + 2] = col;
+            d[p + 3] = 255;
+          }
+        }
+      }
+    }
+    _ctx.putImageData(img, 0, 0);
+  }
+
+  function packFrame() {
+    // Exact 1024-byte buffer (avoid sending a larger underlying ArrayBuffer)
+    var out = new Uint8Array(FRAME_BYTES);
+    for (var i = 0; i < W * H; i++) {
+      if (_pixels[i]) out[i >> 3] |= (1 << (7 - (i & 7)));
+    }
+    return out;
+  }
+
+  function plot(x, y) {
+    if (x < 0 || y < 0 || x >= W || y >= H) return;
+    var val = (_tool === 'erase') ? 1 : 0;
+    var r = Math.max(1, _penSize);
+    var r2 = (r - 1) * (r - 1);
+    var x0 = Math.max(0, x - (r - 1));
+    var y0 = Math.max(0, y - (r - 1));
+    var x1 = Math.min(W - 1, x + (r - 1));
+    var y1 = Math.min(H - 1, y + (r - 1));
+    for (var py = y0; py <= y1; py++) {
+      for (var px = x0; px <= x1; px++) {
+        var dx = px - x;
+        var dy = py - y;
+        if (r === 1 || dx * dx + dy * dy <= r2) {
+          _pixels[py * W + px] = val;
+        }
+      }
+    }
+    _dirty = true;
+  }
+
+  function drawLine(x0, y0, x1, y1) {
+    var dx = Math.abs(x1 - x0);
+    var dy = Math.abs(y1 - y0);
+    var sx = x0 < x1 ? 1 : -1;
+    var sy = y0 < y1 ? 1 : -1;
+    var err = dx - dy;
+    while (true) {
+      plot(x0, y0);
+      if (x0 === x1 && y0 === y1) break;
+      var e2 = 2 * err;
+      if (e2 > -dy) { err -= dy; x0 += sx; }
+      if (e2 < dx)  { err += dx; y0 += sy; }
+    }
+  }
+
+  function pointerToPixel(evt) {
+    var rect = canvas.getBoundingClientRect();
+    var x = Math.floor((evt.clientX - rect.left) * W / rect.width);
+    var y = Math.floor((evt.clientY - rect.top) * H / rect.height);
+    return {
+      x: Math.max(0, Math.min(W - 1, x)),
+      y: Math.max(0, Math.min(H - 1, y))
+    };
+  }
+
+  function sendFrameIfNeeded() {
+    _timerId = null;
+    if (!_running || !_ws || _ws.readyState !== WebSocket.OPEN) return;
+    if (_dirty) {
+      _dirty = false;
+      try {
+        _ws.send(packFrame());
+      } catch (e) {
+        stop('Failed to send frame.');
+        return;
+      }
+    }
+    _timerId = setTimeout(sendFrameIfNeeded, FRAME_INTERVAL_MS);
+  }
+
+  function stop(optionalMessage) {
+    _starting = false;
+    _running = false;
+    _closing = true;
+    if (_timerId) { clearTimeout(_timerId); _timerId = null; }
+    var ws = _ws;
+    _ws = null;
+    if (ws && ws.readyState < 2) {
+      try { ws.close(1000, 'stop'); } catch (e) {
+        try { ws.close(); } catch (e2) {}
+      }
+    }
+    setLiveButton();
+    if (optionalMessage) {
+      _stopMsg = optionalMessage;
+      showMsg(optionalMessage, true);
+    } else if (_stopMsg) {
+      showMsg(_stopMsg, true);
+    } else {
+      showMsg('', false);
+    }
+    _closing = false;
+  }
+
+  function openWs() {
+    var proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    // Canva-specific endpoint (OLED feed shared with Web Cam in firmware).
+    var url = proto + '//' + window.location.host + '/ws_canvas';
+    var ws;
+    try {
+      ws = new WebSocket(url);
+    } catch (e) {
+      _starting = false;
+      setLiveButton();
+      showMsg('Cannot open WebSocket: ' + (e.message || e), true);
+      return;
+    }
+    _ws = ws;
+    ws.binaryType = 'arraybuffer';
+
+    ws.onopen = function () {
+      if (_ws !== ws) return;
+      _running = true;
+      _starting = false;
+      _stopMsg = '';
+      setLiveButton();
+      showMsg('Canva live \u2014 draw here. Tap device to exit.', false);
+      _dirty = true;
+      if (_timerId) clearTimeout(_timerId);
+      _timerId = setTimeout(sendFrameIfNeeded, 80);
+    };
+
+    ws.onmessage = function (evt) {
+      if (_ws !== ws) return;
+      if (typeof evt.data !== 'string') return;
+      try {
+        var msg = JSON.parse(evt.data);
+        if (msg && msg.error) {
+          stop(msg.message || msg.error);
+        }
+      } catch (e) {}
+    };
+
+    ws.onclose = function (evt) {
+      if (_closing) return;
+      if (_ws !== ws && !_starting) return;
+      var code = (evt && typeof evt.code === 'number') ? evt.code : 0;
+      var reason = (evt && evt.reason) ? evt.reason : '';
+      if (_running) {
+        stop(reason || ('Disconnected from device (code ' + code + '). Flash latest firmware if this keeps happening.'));
+        return;
+      }
+      if (_starting) {
+        _starting = false;
+        setLiveButton();
+        showMsg(
+          reason ||
+            ('Could not connect to /ws_canvas (code ' + code + '). Flash firmware + LittleFS, then hard-refresh.'),
+          true
+        );
+      }
+    };
+
+    ws.onerror = function () {
+      if (_ws !== ws) return;
+      if (!_running) {
+        _stopMsg = 'WebSocket error — flash firmware that includes /ws_canvas, then hard-refresh.';
+      }
+    };
+  }
+
+  function start() {
+    if (_starting || _running) return;
+    _starting = true;
+    _stopMsg = '';
+    setLiveButton();
+    showMsg('Connecting Canva...');
+    openWs();
+  }
+
+  btnLive.addEventListener('click', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    // Ignore extra clicks while connecting; only Stop when already live.
+    if (_starting) return;
+    if (_running) stop();
+    else start();
+  });
+
+  btnPen.addEventListener('click', function () { setTool('pen'); });
+  btnErase.addEventListener('click', function () { setTool('erase'); });
+  btnClear.addEventListener('click', function () { clearPixels(); });
+  sizeInput.addEventListener('input', function () {
+    var v = parseInt(sizeInput.value, 10);
+    if (isNaN(v) || v < 1) v = 1;
+    if (v > 4) v = 4;
+    _penSize = v;
+    sizeVal.textContent = String(v);
+  });
+
+  function onPointerDown(evt) {
+    evt.preventDefault();
+    canvas.setPointerCapture(evt.pointerId);
+    _drawing = true;
+    var p = pointerToPixel(evt);
+    _lastX = p.x;
+    _lastY = p.y;
+    plot(p.x, p.y);
+    paintPreview();
+  }
+
+  function onPointerMove(evt) {
+    if (!_drawing) return;
+    evt.preventDefault();
+    var p = pointerToPixel(evt);
+    if (_lastX >= 0) drawLine(_lastX, _lastY, p.x, p.y);
+    else plot(p.x, p.y);
+    _lastX = p.x;
+    _lastY = p.y;
+    paintPreview();
+  }
+
+  function onPointerUp(evt) {
+    if (!_drawing) return;
+    evt.preventDefault();
+    _drawing = false;
+    _lastX = -1;
+    _lastY = -1;
+  }
+
+  canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('pointercancel', onPointerUp);
+  canvas.addEventListener('pointerleave', onPointerUp);
+
+  clearPixels();
+  setTool('pen');
+  setLiveButton();
 })();
